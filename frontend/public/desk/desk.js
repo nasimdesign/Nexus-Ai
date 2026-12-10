@@ -32,7 +32,7 @@ function card(e,expanded=false){
 }
 function render(focusToggle){
  const view=getView(), tasks=data.filter(e=>e.kind==="task"), goals=data.filter(e=>e.kind==="goal"), projects=data.filter(e=>e.kind==="project");
- const daily=tasks.filter(t=>t.date===day), done=daily.filter(t=>t.done).length;
+ const daily=tasks.filter(t=>t.date===day).sort((a,b)=>Number(a.done)-Number(b.done)||({High:0,Normal:1,Low:2}[a.priority]??1)-({High:0,Normal:1,Low:2}[b.priority]??1)), done=daily.filter(t=>t.done).length;
  const pct=daily.length?Math.round(100*done/daily.length):0;
  $("nav").innerHTML='<div class="nav-label">Workspace</div>'+Object.entries(names).map(([id,n])=>'<a href="#'+id+'" '+(id===view?'aria-current="page"':'')+'>'+icon(id)+n+'</a>').join("");
  $("crumb").textContent="Workspace / "+names[view];
@@ -44,8 +44,8 @@ function render(focusToggle){
   const current=from(day), monday=new Date(current);monday.setDate(current.getDate()-((current.getDay()+6)%7));
   const week=Array.from({length:7},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return '<button type="button" class="day" data-day="'+iso(d)+'" aria-label="'+esc(dateLabel(iso(d)))+'" aria-pressed="'+(iso(d)===day)+'"><span>'+esc(d.toLocaleDateString(undefined,{weekday:"short"}))+'</span><strong>'+d.getDate()+'</strong></button>';}).join("");
   const jump=day===today()?"":button("Back to today",'data-day="'+today()+'"');
-  $("view").innerHTML='<div class="week" aria-label="This week">'+week+'</div><div class="grid"><section class="panel">'+head("Priorities",(daily.length?done+" of "+daily.length+" complete":"Give this day one clear priority"),jump)+
-  (daily.length?daily.map(row).join(""):empty("Nothing planned for this day","Add a task that you can actually finish."))+'<div class="foot">'+addBtn("task")+askBtn("Plan this day","daily")+'</div></section><div class="stack side"><section class="panel focus"><div><div class="eyebrow">Daily progress</div><h2>'+done+' / '+daily.length+' done</h2><p class="note">Your planned tasks</p></div><div class="ring" role="img" aria-label="'+pct+' percent complete" style="--angle:'+pct+'%"><span>'+pct+'%</span></div></section>'+
+  $("view").innerHTML='<div class="date-tools">'+button("‹",'data-shift="-1" aria-label="Previous day"')+button("›",'data-shift="1" aria-label="Next day"')+button("Calendar",'data-cal-open="1"')+jump+'</div><div class="week" aria-label="This week">'+week+'</div>'+plannerMetrics(tasks,daily,done,pct,monday)+timeline(daily)+'<div class="grid"><section class="panel">'+head("Priorities",(daily.length?done+" of "+daily.length+" complete":"Give this day one clear priority"))+
+  (daily.length?daily.map(row).join(""):empty("Nothing planned for this day","Add a task that you can actually finish."))+'<div class="foot">'+addBtn("task")+askBtn("Plan this day","daily")+'</div></section><div class="stack side">'+
   '<section class="panel">'+head("Goals",goals.length?goals.length+" tracked":"What are you working toward?")+ (goals.length?goals.slice(0,3).map(e=>card(e)).join(""):empty("No goals yet","Set one outcome worth tracking."))+'<div class="foot"><a href="#goals">Open goals →</a></div></section>'+
   '<section class="panel">'+head("Design studio",projects.length?projects.length+" projects":"Keep your design work in view")+(projects.length?projects.slice(0,3).map(e=>card(e)).join(""):empty("No projects yet","Start with a real brief or idea."))+'<div class="foot"><a href="#studio">Open studio →</a></div></section></div></div>';
  }else if(view==="tasks"){
@@ -55,15 +55,21 @@ function render(focusToggle){
   $("view").innerHTML='<div class="list-grid">'+(list.length?list.map(e=>'<section class="panel">'+card(e,true)+'</section>').join(""):'<section class="panel wide">'+empty("No "+(view==="goals"?"goals":"projects")+" yet",view==="goals"?"Choose an outcome and track its progress.":"Add a design project with a short brief and a stage.")+'</section>')+"</div>";
  }
  $("view").insertAdjacentHTML("beforeend",'<p class="footer-note">Changes are saved in this browser. They don’t sync across devices.</p>');
+ document.dispatchEvent(new Event("nexus:render"));
  if(focusToggle){[...$("view").querySelectorAll("[data-toggle]")].find(b=>b.dataset.toggle===focusToggle)?.focus();}
 }
-function form(kind,existing){
+function form(kind,existing,block=false){
  editing={kind,id:existing?.id};
- const f=$("entry-form");f.reset();
+ const f=$("entry-form");f.reset();$("delete-entry").hidden=!existing;
  $("form-heading").textContent=(existing?"Edit ":"New ")+labels[kind];
  const options=(values,current)=>values.map(s=>'<option '+(s===current?"selected":"")+'>'+s+'</option>').join("");
  $("fields").innerHTML=(kind==="task"?'<label>Priority<select name="priority">'+options(["High","Normal","Low"],existing?.priority||"Normal")+'</select></label>':kind==="goal"?'<label>Progress (%)<input name="progress" type="number" min="0" max="100" step="1" required value="'+Number(existing?.progress||0)+'"></label>':'<label>Stage<select name="stage">'+options(stages,existing?.stage||"Idea")+'</select></label>')+
  '<label>'+({task:"Planned for",goal:"Target date",project:"Review date"}[kind])+'<input name="date" type="date" '+(kind==="task"?"required":"")+'></label>';
+ if(kind==="task"){
+  $("fields").insertAdjacentHTML("beforeend",'<div class="form-pair"><label>Start time<input name="startTime" type="time"></label><label>Minutes<input name="minutes" type="number" min="5" max="720" step="1"></label></div>');
+  f.elements.namedItem("startTime").value=existing?.startTime||(block?"09:00":"");
+  f.elements.namedItem("minutes").value=existing?.minutes||(block?30:"");
+ }
  f.elements.namedItem("title").value=existing?.title||"";
  f.elements.namedItem("notes").value=existing?.notes||"";
  f.elements.namedItem("date").value=existing?.date||(kind==="task"?day:"");
@@ -71,6 +77,7 @@ function form(kind,existing){
 }
 $("entry-form").addEventListener("submit",e=>{
  e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));const t=fields.title.trim();if(!t){toast("Enter a title");return;}
+ if(fields.startTime&&minute(fields.startTime)+Number(fields.minutes||30)>1440){toast("A time block must finish before midnight");return;}
  const old=data.find(e=>e.id===editing.id);
  const entry={...old,...fields,title:t,kind:editing.kind,id:old?.id||globalThis.crypto?.randomUUID?.()||Date.now().toString(36),done:old?.done||false,progress:Number(fields.progress||0)};
  if(save(old?data.map(x=>x.id===entry.id?entry:x):[entry,...data])){$("edit").close();render();toast("Saved");}
@@ -136,4 +143,5 @@ window.addEventListener("hashchange",()=>render());
 document.addEventListener("keydown",e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"&&!$("assistant").open&&!$("edit").open){e.preventDefault();assistant();}
 });
+readPlanner();
 render();
