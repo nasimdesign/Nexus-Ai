@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
+import Link from "next/link"
 import { Search, Bell, Plus, Sparkles, CheckSquare, Clock, FileText, Users, Menu } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
@@ -62,6 +63,8 @@ export function TopNav() {
       </h1>
 
       <div className="flex-1" />
+
+      <Link href="/desk/index.html" className="shrink-0 rounded-md border border-neutral-200 px-2.5 py-1.5 text-xs font-medium dark:border-neutral-700">Daily Desk</Link>
 
       {/* Search trigger */}
       <button

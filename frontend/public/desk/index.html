@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Nexus AI personal workspace for goals, tasks and design projects"><title>Nexus AI · Daily Desk</title><link rel="stylesheet" href="./desk.css"><script src="./desk.js" defer></script></head>
+<body>
+<div class="shell"><aside class="rail">
+<a class="brand" href="#today"><span class="mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M5 20V8l9 9 9-9v12M5 8l9 9 9-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="17" r="2.2" fill="currentColor"/></svg></span><span><strong>Nexus AI</strong><small>Daily Desk</small></span></a>
+<nav id="nav" aria-label="Workspace"></nav>
+<div class="rail-bottom"><span class="small-dot"></span><div>Personal workspace<small>Saved in this browser</small></div></div>
+</aside><main id="main"><header class="top"><span id="crumb">Workspace / Today</span><button class="ghost" id="ask" type="button"><span class="glyph">✦</span> Ask Nexus <kbd>⌘ K</kbd></button></header>
+<div class="content"><div class="intro"><div><div class="eyebrow" id="date"></div><h1 id="heading">Today</h1><p id="subtitle"></p></div><button id="add" class="primary" type="button"></button></div>
+<section id="view" aria-labelledby="heading"></section></div></main></div>
+<dialog id="edit"><form id="entry-form"><div class="dialog-head"><div><div class="eyebrow">Workspace</div><h2 id="form-heading">New task</h2></div><button type="button" class="icon-button" data-close="edit" aria-label="Close">×</button></div>
+<label>Title<input name="title" maxlength="120" required autofocus></label><div id="fields"></div><label>Notes<textarea name="notes" maxlength="2000" rows="3" placeholder="An outcome, brief, or next step"></textarea></label><div class="dialog-foot"><button type="button" class="ghost" data-close="edit">Cancel</button><button class="primary" type="submit">Save</button></div></form></dialog>
+<dialog id="assistant"><div class="dialog-head"><div><div class="eyebrow">Contextual assistant</div><h2>Ask Nexus</h2></div><button type="button" class="icon-button" data-close="assistant" aria-label="Close">×</button></div>
+<form id="ai-form"><label>What do you need help with?<textarea id="prompt" maxlength="1500" rows="3" placeholder="Break this into steps, critique the design brief, or plan my day…" required></textarea></label>
+<label class="toggle"><input id="include" type="checkbox"> Include selected workspace context</label><pre id="context" hidden></pre><p class="help">Only your message and the context shown here are included. Chrome can generate replies on supported devices without sending this text to a server. On other browsers, copy the prompt to use in ChatGPT.</p>
+<div class="dialog-foot left"><button type="submit" class="primary" id="generate">Generate with AI</button><button type="button" class="ghost" id="copy">Copy for ChatGPT</button><button type="button" class="ghost" id="enable-ai" hidden>Enable on-device AI</button></div></form><div id="result" role="status" aria-live="polite" hidden></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+</body></html>
